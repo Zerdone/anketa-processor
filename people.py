@@ -60,3 +60,48 @@ class Person:
 
     def __lt__(self, other: "Person") -> bool:
         return self.fio < other.fio
+
+
+class Student(Person):
+    def __init__(self, fio: str, mail: str, phone: str, group: str):
+        super().__init__(fio, mail, phone)
+        cleaned_group = group.strip().lower().replace(" ", "")
+        if not cleaned_group:
+            raise AnketaError("пустая группа")
+        self.group = cleaned_group
+
+    def role(self) -> str:
+        return "студент"
+
+    def extra(self) -> str:
+        return self.group
+
+    def group_key(self) -> str | None:
+        return self.group
+
+
+class Teacher(Person):
+    def __init__(self, fio: str, mail: str, phone: str, department: str):
+        super().__init__(fio, mail, phone)
+        cleaned_department = department.strip()
+        if not cleaned_department:
+            raise AnketaError("пустая кафедра")
+        self.department = cleaned_department
+
+    def role(self) -> str:
+        return "преподаватель"
+
+    def extra(self) -> str:
+        return self.department
+
+
+def parse_line(line: str) -> Person:
+    fields = line.split(";")
+    if len(fields) != 5:
+        raise AnketaError(f"полей должно быть пять (их {len(fields)})")
+    kind = fields[0].strip().lower()
+    if kind == "s":
+        return Student(fields[1], fields[2], fields[3], fields[4])
+    if kind == "t":
+        return Teacher(fields[1], fields[2], fields[3], fields[4])
+    raise AnketaError(f"неизвестный тип: {kind}")
