@@ -10,5 +10,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m py_compile main.py validators.py report.py storage.py
+      - run: python -m py_compile people.py registry.py main.py
       - run: python main.py

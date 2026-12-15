@@ -71,6 +71,7 @@ class Person:
     def __lt__(self, other: "Person") -> bool:
         return self._sort_key(self.fio) < self._sort_key(other.fio)
 
+
 class Student(Person):
     def __init__(self, fio: str, mail: str, phone: str, group: str):
         super().__init__(fio, mail, phone)

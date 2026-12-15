@@ -1,5 +1,5 @@
 __pycache__/
+*.pyc
 .venv/
-*.docx
 ok.txt
 errors.txt

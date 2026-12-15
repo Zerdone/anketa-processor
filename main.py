@@ -1,76 +1,41 @@
-from report import print_report
-from storage import FILE_ERRORS, FILE_INPUT, FILE_OK, load_anketas, save_results
-from validators import parse_line
+from registry import Registry
+
+INPUT_FILE = "anketa.txt"
 
 
 def main() -> None:
-    lines = load_anketas(FILE_INPUT)
-    if lines is None:
+    registry = Registry()
+    if not registry.load(INPUT_FILE):
+        print(f"Файл {INPUT_FILE} не найден")
         return
 
-    good_anketas = []
-    error_anketas = []
-    total_processed = 0
+    print(f"{'№':<4}{'ФИО':<30}{'Роль':<16}{'Группа/кафедра':<22}{'Телефон':<22}")
+    print("-" * 94)
+    for number, person in enumerate(registry.people, 1):
+        print(
+            f"{number:<4}{person.fio[:28]:<30}"
+            f"{person.role():<16}{person.extra():<22}"
+            f"{person.masked_phone():<22}"
+        )
+    print("-" * 94)
 
-    for line_num, line in enumerate(lines, 1):
-        raw_line = line.strip()
-        if not raw_line:
-            continue
+    print(f"Принято: {len(registry)} | Отклонено: {len(registry.bad)}")
 
-        total_processed += 1
-        anketa, reason = parse_line(raw_line)
+    print("\nПо ролям:")
+    for role, count in sorted(registry.role_stats().items()):
+        print(f"  {role:<16}{count}")
 
-        if anketa:
-            good_anketas.append(anketa)
-        else:
-            error_anketas.append({"line_num": line_num, "raw_line": raw_line, "reason": reason})
+    print("\nПо группам:")
+    for group, count in sorted(registry.group_stats().items()):
+        print(f"  {group:<16}{count}")
 
-    good_anketas.sort(key=lambda x: x["fio"])
+    print("\nОтклонено строк:", len(registry.bad))
+    for number, raw, reason in registry.bad:
+        print(f"  строка {number}: {reason}")
+        print(f"    {raw}")
 
-    print_report(good_anketas, error_anketas, total_processed)
-    save_results(good_anketas, error_anketas)
-    print(f"Сохранено: {FILE_OK} и {FILE_ERRORS}")
-
-
-if __name__ == "__main__":
-    main()
-
-from report import print_report
-from storage import FILE_ERRORS, FILE_INPUT, FILE_OK, load_anketas, save_results
-from validators import parse_line
-
-
-def main() -> None:
-    lines = load_anketas(FILE_INPUT)
-    if lines is None:
-        return
-
-    good_anketas = []
-    error_anketas = []
-    seen_emails: set[str] = set()
-    total_processed = 0
-
-    for line_num, line in enumerate(lines, 1):
-        raw_line = line.strip()
-        if not raw_line:
-            continue
-
-        total_processed += 1
-        anketa, reason = parse_line(raw_line)
-
-        if not anketa:
-            error_anketas.append({"line_num": line_num, "raw_line": raw_line, "reason": reason})
-        elif anketa["email"] in seen_emails:
-            error_anketas.append({"line_num": line_num, "raw_line": raw_line, "reason": f"дубликат почты: {anketa['email']}"})
-        else:
-            seen_emails.add(anketa["email"])
-            good_anketas.append(anketa)
-
-    good_anketas.sort(key=lambda x: x["fio"])
-
-    print_report(good_anketas, error_anketas, total_processed)
-    save_results(good_anketas, error_anketas)
-    print(f"Сохранено: {FILE_OK} и {FILE_ERRORS}")
+    registry.save()
+    print("\nРезультаты сохранены в ok.txt и errors.txt")
 
 
 if __name__ == "__main__":
