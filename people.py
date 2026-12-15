@@ -9,15 +9,21 @@ class Person:
         self.phone = self.check_phone(phone)
 
     @staticmethod
+    def _capitalize_hyphenated(word: str) -> str:
+        return "-".join(seg.capitalize() for seg in word.split("-"))
+
+    @staticmethod
     def check_fio(raw: str) -> str:
         parts = raw.split()
         if len(parts) < 2:
             raise AnketaError("в ФИО меньше двух слов")
-        return " ".join(p.title() for p in parts)
+        return " ".join(Person._capitalize_hyphenated(p) for p in parts)
 
     @staticmethod
     def check_mail(raw: str) -> str:
         mail = raw.strip().lower()
+        if " " in mail:
+            raise AnketaError(f"почта неверная: {mail}")
         if mail.count("@") != 1:
             raise AnketaError(f"почта неверная: {mail}")
         left, right = mail.split("@")
@@ -58,8 +64,12 @@ class Person:
     def __str__(self) -> str:
         return self.fio
 
+    @staticmethod
+    def _sort_key(fio: str) -> str:
+        return fio.replace("ё", "е").replace("Ё", "Е").lower()
+
     def __lt__(self, other: "Person") -> bool:
-        return self.fio < other.fio
+        return self._sort_key(self.fio) < self._sort_key(other.fio)
 
 
 class Student(Person):
